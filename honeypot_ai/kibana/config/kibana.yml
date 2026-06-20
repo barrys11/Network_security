@@ -1,0 +1,22 @@
+server.host: "0.0.0.0"
+server.port: 5601
+server.name: "honeypot-kibana"
+
+elasticsearch.hosts: ["http://elasticsearch:9200"]
+elasticsearch.requestTimeout: 90000
+
+# Pas d'authentification (usage local)
+xpack.security.enabled: false
+
+# Optimisation mémoire
+node.options: "--max-old-space-size=512"
+
+logging:
+  appenders:
+    file:
+      type: file
+      fileName: /usr/share/kibana/logs/kibana.log
+      layout:
+        type: json
+  root:
+    level: warn

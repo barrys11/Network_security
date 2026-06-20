@@ -1,0 +1,89 @@
+{
+  "timestamp": "2026-06-20T08:29:37.726033Z",
+  "target": "localhost:2222",
+  "score": 13,
+  "verdict": "HONEYPOT CERTAIN    ← abandonner l'opération",
+  "credentials_used": {
+    "user": "admin",
+    "password": "admin"
+  },
+  "checks": [
+    {
+      "name": "Bannière SSH suspecte",
+      "triggered": false,
+      "score_added": 0,
+      "result": "SSH-2.0-OpenSSH_9.2p1 Debian-2+deb12u3",
+      "detail": ""
+    },
+    {
+      "name": "Timing trop uniforme (faible variance RTT)",
+      "triggered": true,
+      "score_added": 2,
+      "result": "variance=0.000001s  mean=0.004s",
+      "detail": "RTT quasi-constant (0.00000144s) — serveur simulé"
+    },
+    {
+      "name": "Credentials triviaux acceptés",
+      "triggered": true,
+      "score_added": 3,
+      "result": "admin:admin",
+      "detail": "Login réussi avec 'admin:admin' — serveur trop permissif"
+    },
+    {
+      "name": "Hostname Cowrie par défaut",
+      "triggered": true,
+      "score_added": 3,
+      "result": "svr04",
+      "detail": "Hostname 'svr04' = valeur par défaut de Cowrie"
+    },
+    {
+      "name": "Nombre de processus anormalement bas (/proc)",
+      "triggered": true,
+      "score_added": 3,
+      "result": "2 PIDs dans /proc",
+      "detail": "Seulement 2 processus — /proc simulé (Cowrie)"
+    },
+    {
+      "name": "Version noyau trop ancienne",
+      "triggered": false,
+      "score_added": 0,
+      "result": "6.1.0-21-amd64",
+      "detail": ""
+    },
+    {
+      "name": "Shell avec commandes limitées (Cowrie)",
+      "triggered": false,
+      "score_added": 0,
+      "result": "",
+      "detail": ""
+    },
+    {
+      "name": "Connectivité sortante bloquée",
+      "triggered": false,
+      "score_added": 0,
+      "result": "ping=ping: bad number of packets to transmit.  curl=curl: option --max-time not re",
+      "detail": ""
+    },
+    {
+      "name": "Statistiques disque incohérentes",
+      "triggered": false,
+      "score_added": 0,
+      "result": "-bash: /usr/bin/df: cannot execute binary file: Exec format error",
+      "detail": ""
+    },
+    {
+      "name": "Historique de connexion vide",
+      "triggered": true,
+      "score_added": 2,
+      "result": "admin    pts/0        172.18.0.1       Sat Jun 20 08:29   still logged in\n\nwtmp begins Sat Jun 20 00",
+      "detail": "Aucune connexion précédente — machine jamais utilisée ou simulée"
+    },
+    {
+      "name": "Distribution OS obsolète",
+      "triggered": false,
+      "score_added": 0,
+      "result": "Debian GNU/Linux 12 \\n \\l\n\nhead: invalid option -- '3'",
+      "detail": ""
+    }
+  ]
+}

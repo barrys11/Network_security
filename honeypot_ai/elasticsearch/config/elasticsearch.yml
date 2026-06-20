@@ -1,0 +1,15 @@
+cluster.name: honeypot-cluster
+node.name: node-01
+network.host: 0.0.0.0
+http.port: 9200
+
+# Désactive la sécurité pour usage local/scolaire
+xpack.security.enabled: false
+xpack.security.http.ssl.enabled: false
+xpack.security.transport.ssl.enabled: false
+
+# Pas de swap
+bootstrap.memory_lock: true
+
+# Logs
+path.logs: /usr/share/elasticsearch/logs

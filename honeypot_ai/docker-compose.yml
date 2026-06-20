@@ -1,0 +1,115 @@
+networks:
+  honeypot-net:
+    driver: bridge
+    internal: false   # Cowrie doit être joignable depuis l'extérieur
+  elk-net:
+    driver: bridge
+
+volumes:
+  es-data:
+
+services:
+
+  # ─── Honeypot SSH ───────────────────────────────────────────────
+  cowrie:
+    image: cowrie/cowrie:latest
+    container_name: cowrie
+    restart: unless-stopped
+    ports:
+      - "2222:2222"   # Port SSH honeypot (rediriger le port 22 ici en prod)
+    volumes:
+      - ./cowrie/etc/cowrie.cfg:/cowrie/etc/cowrie.cfg:ro
+      - ./cowrie/logs:/cowrie/cowrie-git/var/log/cowrie
+      - ./cowrie/dl:/cowrie/var/lib/cowrie/downloads
+    environment:
+      - COWRIE_TELNET_ENABLED=false
+    networks:
+      - honeypot-net
+      - elk-net
+
+  # ─── Elasticsearch ──────────────────────────────────────────────
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.13.0
+    container_name: elasticsearch
+    restart: unless-stopped
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - xpack.security.http.ssl.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+      - bootstrap.memory_lock=true
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+    ports:
+      - "9200:9200"
+    volumes:
+      - es-data:/usr/share/elasticsearch/data
+      - ./elasticsearch/config/elasticsearch.yml:/usr/share/elasticsearch/config/elasticsearch.yml:ro
+    networks:
+      - elk-net
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s http://localhost:9200/_cluster/health | grep -q '\"status\":\"green\"\\|\"status\":\"yellow\"'"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+
+  # ─── Logstash ───────────────────────────────────────────────────
+  logstash:
+    image: docker.elastic.co/logstash/logstash:8.13.0
+    container_name: logstash
+    restart: unless-stopped
+    volumes:
+      - ./logstash/config/logstash.yml:/usr/share/logstash/config/logstash.yml:ro
+      - ./logstash/pipeline/cowrie.conf:/usr/share/logstash/pipeline/cowrie.conf:ro
+      - ./cowrie/logs:/cowrie-logs:ro
+    environment:
+      - LS_JAVA_OPTS=-Xms256m -Xmx256m
+    networks:
+      - elk-net
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+
+  # ─── Kibana ─────────────────────────────────────────────────────
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.13.0
+    container_name: kibana
+    restart: unless-stopped
+    ports:
+      - "5601:5601"
+    volumes:
+      - ./kibana/config/kibana.yml:/usr/share/kibana/config/kibana.yml:ro
+    networks:
+      - elk-net
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s http://localhost:5601/api/status | grep -q 'available'"]
+      interval: 20s
+      timeout: 10s
+      retries: 10
+
+  # ─── Détecteur IA (run-once puis s'arrête — relancez manuellement) ─
+  ai-detector:
+    build:
+      context: ./ai
+      dockerfile: Dockerfile
+    container_name: ai-detector
+    restart: "no"
+    volumes:
+      - ./ai:/app
+    environment:
+      - ES_HOST=elasticsearch
+      - ES_PORT=9200
+      - ES_INDEX=cowrie-logs
+    networks:
+      - elk-net
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
